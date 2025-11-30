@@ -124,7 +124,7 @@ def fetch_sql(groupKey, online=0, datatype='amt', trainType='a'):
          command += f"""  INNER JOIN
          (SELECT distinct a.stockid, a.stockDate FROM `ai_predict` a 
          where a.`dataType` in ('aiL5', 'ai', 'ai2d', 'ai3d', 'ai4d', 'aiGdn2', 'ai5d', 'ai6d', 'aiontime', 'aiontime2', 'aiontimeYch')  
-         and (xgboostPredict >= 0.75 or forestPredict >= 0.75 or (xgboostPredict+forestPredict) > 1.35 ) 
+         and forestPredict >= 0.8 and xgboostPredict >= 0.8 and (xgboostPredict+forestPredict) > 1.6 ) 
          and stockDate >= DATE_SUB(CURRENT_DATE, INTERVAL 4 DAY) ) q
           on q.stockid = a.stockid and q.stockDate = b.lastDate """
     # Add conditions based on 'datatype'
