@@ -1,0 +1,78 @@
+ai, ai2d, ai3d
+======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'ai' and a.forestPredict >= 0.7 and a.xgboostPredict >= 0.7
+order by c_HR 
+limit 500  
+
+
+ai4d:
+=======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'ai2d' and a.forestPredict >= 0.7 and a.xgboostPredict >= 0.8 
+order by c_HR 
+limit 500 
+
+
+
+
+ai5d
+=======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'ai5d' and a.forestPredict > 0.93 and a.xgboostPredict >= 0.7 order by c_HR limit 500;  
+
+
+ai6d
+=======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'ai6d' and a.forestPredict > 0.91 and a.xgboostPredict >= 0.7 order by c_HR limit 500;  
+
+==================================================
+ontime
+==================================================
+看当天:
+SELECT a.`stockDate`, b.stockName, a.datatype, a.onTimeRate, Pricerate(b.onTimePrice, b.lastPrice) b_rate , 
+a.forestPredict, a.xgboostPredict 
+FROM `ai_predict_ontime` a 
+inner join investBase b on a.stockid = b.StockID and a.stockDate = b.recDate 
+where a.dataType = 'ai' 
+order by b_rate desc;
+
+ai
+========
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.dataType = 'ai' and a.forestPredict >= 1.3 and a.xgboostPredict >= 1.74 and a.groupKey=x.groupKey order by c_HR limit 500; 
+
+=======================
+ai2d
+=======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.groupKey=x.groupKey and a.dataType = 'ai2d' and a.forestPredict >= 1.5 and a.xgboostPredict >= 4.7 order by c_HR limit 500; 
+
+=======
+ai3d
+======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.groupKey=x.groupKey and a.dataType = 'ai3d' and a.forestPredict >= 1.16 and a.xgboostPredict >= 1.2 order by c_HR limit 500; 
+
+
+======
+ai4d
+======
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.groupKey=x.groupKey and a.dataType = 'ai4d' and a.forestPredict >= 1.5 and a.xgboostPredict >= 1.2 order by c_HR limit 500; 
+
+
+=====
+ai5d
+=====
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.groupKey=x.groupKey and a.dataType = 'ai5d' and a.forestPredict >= 2.5 and a.xgboostPredict >= 1.2 order by c_HR limit 500; 
+
+=====
+ai6d
+=====
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict FROM `ai_predict_ontime` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate inner join (select stockDate, max(groupKey) groupKey from ai_predict_ontime group by stockDate ) x on x.stockDate= a.stockDate where a.groupKey=x.groupKey and a.dataType = 'ai6d' and a.forestPredict >= 1.2 and a.xgboostPredict >= 1.2 order by c_HR limit 500; 
+
+
+
+aiontime 
+============
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict, ( a.forestPredict + xgboostPredict) aiboth FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'aiontime' and a.forestPredict >= 1.6 and a.xgboostPredict >= 1.8 and (a.forestPredict + xgboostPredict) > 3.6 order by c_HR limit 500; 
+
+aiontime2 
+============
+SELECT a.`stockDate`, b.stockName, a.datatype, d0, d1, d2, b.c_HR, a.forestPredict, a.xgboostPredict , a.forestPredict + a.xgboostPredict aiBoth FROM `ai_predict` a inner join ai3Days b on a.stockid = b.stockID and a.stockDate = b.stockDate where a.dataType = 'aiontime2' and (a.forestPredict >= 3 and a.xgboostPredict >= 16) order by c_HR limit 500; 
+
+

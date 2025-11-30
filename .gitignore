@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model files
+*.pkl
+*.sav
+
+# Log files
+*.log
+
+# Data files
+*.csv
+*.json
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Database
+*.db
+*.sqlite
+
+# Images
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Office files
+*.xlsx
+*.xls
+*.doc
+*.docx
+
+# Windows shortcuts
+*.lnk
+
+# Backup files
+bkup/
+backup/
+*.bak
