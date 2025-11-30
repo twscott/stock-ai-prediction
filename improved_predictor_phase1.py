@@ -106,6 +106,8 @@ class ImprovedStockPredictor:
                     strategy_preds['strategy_weight'] = self.config.STRATEGY_WEIGHTS[strategy]
                     all_predictions.append(strategy_preds)
                     print(f"  ✅ {strategy}: {len(strategy_preds)} 個預測")
+                else:
+                    print(f"  ⚠️ {strategy}: 無符合條件的預測")
         
         if not all_predictions:
             print("❌ 沒有獲取到任何預測數據")
@@ -129,46 +131,60 @@ class ImprovedStockPredictor:
 
     def _get_strategy_predictions(self, strategy, target_date):
         """獲取特定策略的預測"""
-        sql = f"""
-        SELECT 
-            p.StockID as stockid,
-            p.stockDate,
-            p.dataType,
-            p.forestPredict,
-            p.xgboostPredict,
-            (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) AS combinedScore,
-            COALESCE(p.fscore, 1) as fscore,
-            COALESCE(p.xgscore, 1) as xgscore
-        FROM ai_predict p
-        WHERE p.stockDate = '{target_date}'
-          AND (p.dataType = '{strategy}' OR p.dataType LIKE '{strategy}%' OR p.dataType LIKE '%{strategy}%')
-          AND p.forestPredict >= {self.config.MIN_FOREST_THRESHOLD}
-          AND p.xgboostPredict >= {self.config.MIN_XGBOOST_THRESHOLD}
-          AND (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) >= {self.config.MIN_COMBINED_SCORE}
-        ORDER BY (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) DESC
-        """
-        
         try:
-            df = pd.read_sql(sql, self.engine)
-            return df
+            # 使用參數化查詢避免格式問題
+            with self.engine.connect() as connection:
+                result = connection.execute(
+                    text("""
+                    SELECT 
+                        p.StockID as stockid,
+                        p.stockDate,
+                        p.dataType,
+                        p.forestPredict,
+                        p.xgboostPredict,
+                        (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) AS combinedScore,
+                        COALESCE(p.fscore, 1) as fscore,
+                        COALESCE(p.xgscore, 1) as xgscore
+                    FROM ai_predict p
+                    WHERE p.stockDate = :target_date
+                      AND (p.dataType = :strategy OR p.dataType LIKE CONCAT(:strategy, '%') OR p.dataType LIKE CONCAT('%', :strategy, '%'))
+                      AND p.forestPredict >= :min_forest
+                      AND p.xgboostPredict >= :min_xgboost
+                      AND (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) >= :min_combined
+                    ORDER BY (p.forestPredict * COALESCE(p.fscore, 1) + p.xgboostPredict * COALESCE(p.xgscore, 1)) DESC
+                    """),
+                    {
+                        'target_date': target_date,
+                        'strategy': strategy,
+                        'min_forest': self.config.MIN_FOREST_THRESHOLD,
+                        'min_xgboost': self.config.MIN_XGBOOST_THRESHOLD,
+                        'min_combined': self.config.MIN_COMBINED_SCORE
+                    }
+                )
+                
+                # 轉換為DataFrame
+                columns = result.keys()
+                data = result.fetchall()
+                df = pd.DataFrame(data, columns=columns)
+                
+                return df
+                
         except Exception as e:
             print(f"❌ 獲取 {strategy} 策略數據失敗: {e}")
-            return None
+            return pd.DataFrame()  # 返回空DataFrame而不是None
 
     def _get_latest_data_date(self):
         """獲取最近有數據的日期"""
-        sql = """
-        SELECT stockDate 
-        FROM ai_predict 
-        ORDER BY stockDate DESC 
-        LIMIT 1
-        """
         try:
-            result = pd.read_sql(sql, self.engine)
-            if not result.empty:
-                return result.iloc[0]['stockDate'].strftime('%Y-%m-%d')
-            else:
-                return datetime.now().strftime('%Y-%m-%d')
+            with self.engine.connect() as connection:
+                result = connection.execute(
+                    text("SELECT stockDate FROM ai_predict ORDER BY stockDate DESC LIMIT 1")
+                )
+                row = result.fetchone()
+                if row:
+                    return row[0].strftime('%Y-%m-%d')
+                else:
+                    return datetime.now().strftime('%Y-%m-%d')
         except Exception as e:
             print(f"❌ 獲取最新日期失敗: {e}")
             return datetime.now().strftime('%Y-%m-%d')
